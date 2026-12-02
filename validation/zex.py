@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Headless CP/M runner for the ZEXDOC and ZEXALL Z80 exercisers.
 
 The runner deliberately supplies only the tiny BDOS surface used by the

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The Z80 F register: bit masks, lookup tables, and the public ``Flags`` value.
 
 The core keeps F as a plain int, ``cpu._f``, and each handler computes the

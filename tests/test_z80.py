@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Run the SingleStepTests/z80 per-opcode JSON vectors against the Z80 CPU.
 
 Each JSON file under ``tests/z80_test_vectors/v1`` holds 1000 test cases for

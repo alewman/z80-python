@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Readable, pure-Python Z80 instruction-core reference implementation."""
 
 from z80_python.console import CommandDebugger, CommandError, CommandResult

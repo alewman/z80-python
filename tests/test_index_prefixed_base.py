@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """DD/FD before a base-set opcode: one instruction per row, checked in full.
 
 The rows cover base-set instructions behind a DD/FD prefix that does not touch

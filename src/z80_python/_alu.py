@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Eight- and sixteen-bit arithmetic instruction implementation.
 
 Each helper computes the whole new F in one expression. The flag masks and the

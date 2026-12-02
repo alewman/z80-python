@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """DD CB and FD CB: one instruction per row, checked in full.
 
 The rows cover rotates, BIT, RES and SET on (IX+d)/(IY+d). Each row is

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Opt-in CMOS OUT (C),0: 0xFF instead of the NMOS 0.
 
 See docs/undocumented-behavior.md for the sourcing: reported (a test program run

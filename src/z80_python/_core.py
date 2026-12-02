@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """CPU state, fetch, stack, and register-selection helpers."""
 
 from z80_python._flags import Flags, FlagsView

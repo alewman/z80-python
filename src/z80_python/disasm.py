@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Side-effect-free structured disassembly for the supported Z80 opcode space."""
 
 from collections.abc import Callable, Sequence

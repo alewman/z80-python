@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """DD/FD index-prefix dispatcher.
 
 A DD or FD prefix is its own M1 fetch on real hardware: it costs 4 T-states and

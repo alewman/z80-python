@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Headless runner for raxoft/z80test's ``.tap`` programs.
 
 z80test's expected values were captured from a real 48K ZX Spectrum with a

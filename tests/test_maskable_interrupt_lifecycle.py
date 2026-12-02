@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Lifecycle tests for host-requested Z80 maskable interrupts."""
 
 import pytest

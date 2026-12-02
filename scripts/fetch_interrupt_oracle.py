@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Fetch and build the independent interrupt-lifecycle cross-check oracle.
 
 This pulls the pinned, MIT-licensed ``superzazu/z80`` core -- a separately

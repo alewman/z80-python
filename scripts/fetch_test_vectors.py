@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Fetch the exact external SingleStepTests/z80 revision used for certification."""
 
 from __future__ import annotations

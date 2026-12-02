@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Loads: one instruction per row, checked in full.
 
 The rows cover 8- and 16-bit loads, PUSH and POP. Each row is ``Row(program,

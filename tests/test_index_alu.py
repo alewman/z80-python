@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """IX/IY arithmetic: one instruction per row, checked in full.
 
 The rows cover ADD IX,rr, INC/DEC and the 8-bit ALU on IXH/IXL and (IX+d). Each

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """IX/IY loads: one instruction per row, checked in full.
 
 The rows cover IX/IY loads, stack transfers and JP (IX). Each row is

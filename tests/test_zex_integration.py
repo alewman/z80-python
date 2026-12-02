@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Optional full-program ZEXDOC/ZEXALL integration gates.
 
 The GPL-licensed upstream binaries are intentionally not vendored.  Download

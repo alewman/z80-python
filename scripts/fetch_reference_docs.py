@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Fetch the two manuals every handler docstring cites, and check their pins.
 
     python scripts/fetch_reference_docs.py [--dest DIR] [--only UM0080|YOUNG]

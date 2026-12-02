@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Block transfer and search instruction implementation."""
 
 from z80_python._flags import FLAG_C, FLAG_H, FLAG_N, FLAG_PV, FLAG_S, FLAG_X, FLAG_XY, FLAG_Z

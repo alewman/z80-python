@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Rotate, shift, and bit-operation implementation."""
 
 from z80_python._flags import FLAG_C, FLAG_H, FLAG_PV, FLAG_S, FLAG_XY, FLAG_Z, SZXYP

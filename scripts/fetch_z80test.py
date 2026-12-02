@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Fetch the pinned raxoft/z80test release used for hardware-oracle validation."""
 
 from __future__ import annotations

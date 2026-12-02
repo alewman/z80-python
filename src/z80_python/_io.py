@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Input/output instruction implementation."""
 
 from z80_python._flags import FLAG_C, FLAG_H, FLAG_N, FLAG_PV, FLAG_XY, PARITY, SZXY, SZXYP

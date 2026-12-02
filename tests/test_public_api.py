@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Focused tests for the documented consumer-facing Z80 API."""
 
 from dataclasses import FrozenInstanceError, asdict, replace

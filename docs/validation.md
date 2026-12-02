@@ -30,7 +30,7 @@ tier decides, and a claim is only as strong as the highest tier that checks it.
 | raxoft z80test 1.2a: `z80full`, `z80memptr`, `z80ccf` | hardware-captured | CRCs recorded on a 48K ZX Spectrum's Zilog NMOS Z80 | every flag (X/Y included) and register for most instructions; WZ through a following `BIT n,(HL)`; SCF/CCF after every instruction (Q) | T-states, bus order, interrupts, R, `RST`, prefix runs |
 | ZEXDOC / ZEXALL (Cringle 1994) | hardware-captured | per-group CRCs "found empirically on a real Z80" (the program's own source) | long sequences of register, flag (ZEXALL: X/Y too) and memory state | WZ, Q, R, I/O, HALT, T-states, interrupts; a CRC names a group, not a case |
 | (none for the Z80) | hardware-corrected | -- | -- | -- |
-| SingleStepTests/z80, pinned revision | emulator-derived | a generator its README calls "a semi-port from Ares" | every opcode: registers, flags, WZ, Q, R, memory, I/O, T-states, and each memory access's kind, address, value and order | anything its generator gets wrong; interrupts |
+| SingleStepTests/z80, pinned revision | emulator-derived | a generator its source calls "a semi-port from Ares" (`generation/z80_opcodes.js`; its README: "created by translating Ares' Z80 core") | every opcode: registers, flags, WZ, Q, R, memory, I/O, T-states, and each memory access's kind, address, value and order | anything its generator gets wrong; interrupts |
 | FUSE 1.6.0 `z80/tests` | emulator-derived | FUSE's own core | 1,356 single-instruction cases with bus events | where FUSE predates later findings (six cases, listed below) |
 | superzazu/z80 cross-check | emulator-derived | an independent C core | the interrupt lifecycle: IM 0/1/2, NMI, EI delay, HALT | its own IM 0 bug (one xfail) |
 | UM0080; Young v0.91 | documentation | Zilog's manual; Young's measurements and reading | every handler's rule, cited in its docstring; prefix runs (Young 3.7) | behaviour neither describes (WZ, Q) |
@@ -257,8 +257,9 @@ so here rather than in the code.
 
 ## Hardware-oracle validation (z80test)
 
-SingleStepTests is emulator-derived: its generator is, in its README's words,
-"a semi-port from Ares". ZEXDOC and ZEXALL are hardware-captured but coarse:
+SingleStepTests is emulator-derived: its generator is, in its own source
+comment (`generation/z80_opcodes.js`), "a semi-port from Ares"; its README says
+the tests were "created by translating Ares' Z80 core". ZEXDOC and ZEXALL are hardware-captured but coarse:
 each compares one CRC per instruction group with "an expected value that was
 found empirically on a real Z80" (zexall.z80's header), so a failure names a
 group, not a case, and WZ, Q, R, I/O and T-states never reach the CRC.
@@ -292,11 +293,16 @@ FUSE, the Free Unix Spectrum Emulator, ships a Z80 core test set
 single-instruction cases whose expected values come from FUSE's own core.
 It is an emulator-derived oracle, a tier below the two above, and is run
 because it holds a few sequences neither of them covers: `ddfd00`, a run of
-prefixes, is one. `validation/fuse_runner.py` reproduces `coretest.c`'s
-machine (RAM filled with `DE AD BE EF`, port reads returning the high byte
+prefixes, is one. `validation/fuse_runner.py` runs the machine the files
+assume (RAM filled with `DE AD BE EF`, port reads returning the high byte
 of the port address, whole instructions until the requested T-states have
 elapsed) and compares registers, MEMPTR, I, R, IFF1, IFF2, IM, the halted
-flag, the T-state total, and every listed memory byte. The bus events in
+flag, the T-state total, and every listed memory byte. The runner was
+rewritten on 2026-12-02 from [a description in words of the two files'
+format](fuse-test-format.md), with FUSE's code (`coretest.c`) never opened;
+the port convention is read from the expected file's own events (all 38
+port reads return the port's high byte), and no case reads memory it did not
+set (none of the 4,550 memory reads), so the fill cannot change a result. The bus events in
 the expected file are not compared here: transaction order is certified
 against SingleStepTests' pin traces instead, which is the same property
 measured by a hardware-corrected oracle rather than an emulator-derived one.

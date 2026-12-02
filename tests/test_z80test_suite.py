@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Optional z80test hardware-oracle integration gates.
 
 z80test's reference values come from a real 48K ZX Spectrum, not another

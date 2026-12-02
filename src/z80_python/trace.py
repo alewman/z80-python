@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Incremental comparison of deterministic processor-boundary traces."""
 
 import json

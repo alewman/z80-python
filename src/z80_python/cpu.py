@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Public Z80 CPU API.
 
 Implementation details are split across private instruction-family mixins. This

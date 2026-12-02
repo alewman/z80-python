@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Control: one instruction per row, checked in full.
 
 The rows cover jumps, calls, returns, RST, exchanges, DI/EI, IM, NOP and HALT.

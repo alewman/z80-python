@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Structured disassembler contract and exhaustive supportedness tests."""
 
 from collections.abc import Iterable

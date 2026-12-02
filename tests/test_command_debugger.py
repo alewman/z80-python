@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Portable command-debugger behavior over text streams."""
 
 from io import StringIO

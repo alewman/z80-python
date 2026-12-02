@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Rotates and bit operations: one instruction per row, checked in full.
 
 The rows cover rotates, shifts, BIT, RES and SET, RLD and RRD. Each row is

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """FUSE's Z80 core test set, an emulator-derived oracle with six known divergences.
 
 Run ``python scripts/fetch_fuse_tests.py`` to fetch the pinned release

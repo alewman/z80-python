@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Validate the locally cached SingleStepTests/z80 test vectors.
 
 The vectors are cloned from https://github.com/SingleStepTests/z80 into

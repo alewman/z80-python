@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Unit tests for the SingleStepTests/z80 vector test utilities.
 
 Covers the four validation-only helpers in ``validation/vector_utils.py``

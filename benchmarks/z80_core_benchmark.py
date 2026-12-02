@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Reproducible microbenchmarks for the pure-Python Z80 instruction core."""
 
 from __future__ import annotations

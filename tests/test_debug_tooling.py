@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Access tracking, watchpoints, the new console commands and ``python -m z80_python``.
 
 The 0.4.0 tooling added to match m6800-python: every bus access a step makes

@@ -9,6 +9,17 @@ fact; entries from 0.4.0 onward are written as the work lands.
 
 ## [Unreleased]
 
+### Provenance
+
+- Every code file carries `SPDX-License-Identifier: MIT`. NOTICE.md keeps the
+  SingleStepTests notice (MIT) for the access-timing table derived from its
+  corpus, and names the generator's ares (ISC) lineage; the generated
+  `_access_timing.py` says so in its header.
+- `validation/fuse_runner.py` was rewritten from a description in words of
+  FUSE's test-file format (`docs/fuse-test-format.md`), never from FUSE's
+  code. Its case objects changed shape (`FuseCase.state`, `.memory` blocks);
+  `load_suite` and `run_case` keep their signatures. Not part of the wheel.
+
 ### Fixed
 
 - `EI` directly after `EI` now re-arms the interrupt delay: a pending maskable

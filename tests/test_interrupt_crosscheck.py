@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Optional interrupt-lifecycle cross-check against an independent Z80 core.
 
 Run ``python scripts/fetch_interrupt_oracle.py`` first to fetch and build the

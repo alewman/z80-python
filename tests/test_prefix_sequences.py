@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Runs of DD/FD prefixes, and DD/FD before ED.
 
 A DD or FD is a flag ("use IX or IY instead of HL") for the opcode that

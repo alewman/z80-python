@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # The external-oracle gates, which CI cannot run on every push: the pinned
 # SingleStepTests corpus is ~580 MB to clone, and z80full alone takes minutes.
 # Scheduled weekly, and runnable on demand.

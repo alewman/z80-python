@@ -179,8 +179,11 @@ Sources cited on this page and in the handlers' comments:
 
 If you need a rule that is not here, look at the comment on the handler first;
 the generator inside the fetched corpus
-(`tests/z80_test_vectors/generation/z80_test_generator.js`) is the last resort
-and is not part of this repository. When you learn something new, add it to
+(`tests/z80_test_vectors/generation/z80_test_generator.js`; MIT, (c) 2024
+SingleStepTests, itself a port of the ares Z80 core, ISC; notices in
+[NOTICE.md](../NOTICE.md)) is the last resort and is not part of this
+repository. Read it for a rule, then write the rule from a document, and cite
+the generator if it is where the rule came from. When you learn something new, add it to
 this page and to the line of code that implements it.
 
 For a semantic change the pinned SingleStepTests corpus is the ground truth:

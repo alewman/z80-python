@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """z80_python.timing: the access-timing table, its decoding, and the core against it.
 
 The fast tests check how instruction_timing() finds an instruction's entry.

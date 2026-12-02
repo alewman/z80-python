@@ -32,11 +32,11 @@ parent project's history is not public and was not audited.
 | --- | --- | --- | --- |
 | Instruction semantics, every handler (`_alu`, `_loads`, `_blocks`, `_control`, `_rotate`, `_io`, `_index*`, `_dispatch`) | Zilog UM0080 and Sean Young, *The Undocumented Z80 Documented* v0.91, cited per handler (enforced by `tests/test_readability.py`) | manual: Zilog copyright; Young: GNU FDL document | clean (facts from documents, cited) |
 | WZ (MEMPTR) and Q rules | the z80memptr document and raxoft z80test (`z80memptr`, `z80ccf`, hardware-captured), and the SingleStepTests file named on each `WZ:`/`Q:` line | z80test MIT (Patrik Rak); SST MIT | clean |
-| Flag rules first worked out from the SST generator (`tests/z80_test_vectors/generation/*.js`, read during the early opcode-group work, as the deleted `docs/z80-undocumented-behavior.md` records) | the generator, which its own comments call "a semi-port from Ares" | generator: MIT, (c) 2024 SingleStepTests; ares: ISC | **cite**: name the generator (MIT, keep the notice) and its ares (ISC) lineage in README or this file as a code source, not only as test data. provenance_check finds no shared code. |
+| Flag rules first worked out from the SST generator (`tests/z80_test_vectors/generation/*.js`, read during the early opcode-group work, as the deleted `docs/z80-undocumented-behavior.md` records) | the generator, which its own comments call "a semi-port from Ares" | generator: MIT, (c) 2024 SingleStepTests; ares: ISC | **cite**, done 2026-12-02: the generator (MIT, notice kept) and its ares (ISC) lineage are named in NOTICE.md, README's License section and undocumented-behavior.md. provenance_check finds no shared code. |
 | Flag tables (`_flags.py`: `SZXY`, `PARITY`, `SZXYP`) | computed at import from their definitions | n/a | clean |
 | DAA (`_alu._op_daa`) | the rule in UM0080 p. 173 and Young 4.7, written as two tests | facts | clean |
 | T-state counts | UM0080 / Young, checked against SST per-T-state traces | facts / MIT | clean |
-| `timing.py` + `_access_timing.py` (generated table, 135 KB) | derived by `scripts/derive_access_timing.py` from the SST corpus's per-T-state pin samples | MIT | **cite**: the generated file's header says "from SingleStepTests" but not its licence; add "MIT, (c) 2024 SingleStepTests" |
+| `timing.py` + `_access_timing.py` (generated table, 135 KB) | derived by `scripts/derive_access_timing.py` from the SST corpus's per-T-state pin samples | MIT | **cite**, done 2026-12-02: the generator writes `SPDX-License-Identifier: MIT` and, under it, "Derived from SingleStepTests/z80 (MIT, (c) 2024 SingleStepTests): notice in NOTICE.md" |
 | Prefix runs (DD/FD) | Young 3.7, 6.1; FUSE's `ddfd00` case named as agreeing | Young FDL; FUSE GPL-2.0 (a test vector, not code) | clean |
 | RESET clears I and R | UM0080 "RESET"; MAME 0.285 `z80.cpp` named as agreeing | MAME `z80.cpp` is BSD-3-Clause (Juergen Buchmueller; header checked) | clean (a fact; no code taken) |
 | Opt-in CMOS `OUT (C),0` | Young 3.4 and documented CMOS behaviour | facts | clean |
@@ -52,7 +52,7 @@ parent project's history is not public and was not audited.
 | raxoft z80test 1.2a | fetched by `scripts/fetch_z80test.py`, not bundled | MIT | clean |
 | ZEXDOC / ZEXALL | fetched by hand, not bundled; `examples/conformance/zex/` ships only manifests and SHA-256 sums of checkpoints, deliberately, because a checkpoint holds the GPL-2.0 program | GPL-2.0 (Frank Cringle) | clean |
 | FUSE 1.6.0 `z80/tests` | fetched by `scripts/fetch_fuse_tests.py`; see History for the 11 commits that carried it | GPL-2.0 | clean today |
-| `validation/fuse_runner.py` | reads FUSE's file format; its docstring says the harness conventions (DE AD BE EF fill, port reads return the high byte) "are those of FUSE's `coretest.c`" | FUSE GPL-2.0 | **unclear** (low risk): interface conventions are facts and the module is a parser for our core, but whether `coretest.c` was opened is not recorded. Settled by FUSE's own prose (its `z80/tests/README`) stating the conventions, or by marking the runner a GPL-2.0 tool (charter rule 6). Not in the wheel; it is in the sdist. |
+| `validation/fuse_runner.py` | reads FUSE's file format; its docstring says the harness conventions (DE AD BE EF fill, port reads return the high byte) "are those of FUSE's `coretest.c`" | FUSE GPL-2.0 (data and README prose: facts only) | **clean**, settled 2026-12-02. The old module (whose provenance was unclear: whether `coretest.c` was opened is not recorded) was moved aside and rewritten from [fuse-test-format.md](fuse-test-format.md), a description in words of the two files' format taken from FUSE 1.6.0's `z80/tests/README` and from checks on the data. Its conventions are not in that README; they are checked against the expected file's own events: all 38 port reads return the port's high byte, and none of the 4,550 memory reads touches memory the case did not set, so the fill (`DE AD BE EF`, the value validation.md has always named) changes no result. The rewrite was done by an agent that opened only the format page, the core, the test that consumes the runner and the data files, never the old module, git history or any FUSE code; `coretest.c` was not opened by anyone for this. Not in the wheel; it is in the sdist. |
 | `validation/interrupt_oracle_wrapper.c`, `interrupt_crosscheck.py` | drives superzazu/z80 through its public API (fetched, not bundled) | MIT (Nicolas Allemand) | clean |
 | `examples/conformance/*.json(l)` | the core's own traces | own | clean |
 
@@ -116,10 +116,20 @@ re-releases 0.4.0's code without the brief.
 4. Nothing else: no file ever committed came from a GPL/LGPL program apart
    from item 1, and no removed source line cites one.
 
-## Owed (citation only; none made in this wave)
+## Owed items, settled 2026-12-02 (branch `provenance-owed`)
 
-- README or this file: SingleStepTests generator (MIT notice) and its ares
-  (ISC) lineage as the source the early flag work read.
-- `_access_timing.py` header: "MIT, (c) 2024 SingleStepTests".
-- `docs/validation.md`: the "semi-port" attribution.
-- SPDX headers (charter rule 2) are missing from every source file.
+- SingleStepTests generator (MIT notice) and its ares (ISC) lineage: NOTICE.md,
+  README's License section, undocumented-behavior.md.
+- `_access_timing.py` header: "MIT, (c) 2024 SingleStepTests", written by its
+  generator so `--check` keeps it.
+- `docs/validation.md`: the "semi-port" words are attributed to
+  `generation/z80_opcodes.js`, and the README's own words quoted beside them.
+- `validation/fuse_runner.py`: rewritten from a format description (above).
+- SPDX headers: every code file (Python, the C wrapper, the CI workflows) has
+  `SPDX-License-Identifier: MIT` within its first lines. Not headed, as data or
+  markers: `py.typed`, `.gitignore`, the `SHA256SUMS.*` files.
+
+Still open: the FUSE test data is fetched transiently into
+`validation/fuse_data/` by `scripts/fetch_fuse_tests.py` (gitignored, never
+committed) until an emu-tools-gpl `fuse-tests` tool provides it, after which
+the runner reads that tool's output.

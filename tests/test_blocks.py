@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Block instructions: one instruction per row, checked in full.
 
 The rows cover block transfers and searches. Each row is ``Row(program,

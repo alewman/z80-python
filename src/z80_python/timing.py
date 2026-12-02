@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Where inside an instruction each of its memory and I/O accesses falls.
 
 ``step()`` reports an instruction's total T-states. A board that shares its

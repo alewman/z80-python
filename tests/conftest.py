@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Pytest configuration: the shared test host, and per-opcode vector run tracking.
 
 ``MemoryCPU`` is the one host every hand-written test builds on

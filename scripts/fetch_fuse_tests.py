@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Fetch the Z80 core test set from the pinned FUSE release."""
 
 from __future__ import annotations

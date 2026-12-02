@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Unit tests for the minimal CP/M boundary used by ZEXDOC and ZEXALL."""
 
 from __future__ import annotations

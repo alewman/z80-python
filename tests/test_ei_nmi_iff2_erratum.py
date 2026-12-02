@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Opt-in NMOS "EI+NMI" IFF2 erratum.
 
 See docs/interrupt-lifecycle.md for the full citation and caveats: this

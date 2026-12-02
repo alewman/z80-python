@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Thin, struct-free C API around superzazu/z80 (an independent, separately
 // zexdoc/zexall-certified Z80 core) so it can be driven from Python via
 // plain ctypes function calls, without replicating its bitfield struct

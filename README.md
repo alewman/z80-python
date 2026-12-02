@@ -335,4 +335,9 @@ reproduction instructions and finite execution budgets are documented in
 ## License
 
 MIT. External validation artifacts retain their own licenses and are not bundled
-in this distribution.
+in this distribution. The access-timing table is derived from the SingleStepTests/z80
+corpus (MIT, (c) 2024 SingleStepTests), and the early flag work read that corpus's
+generator, itself a port of the ares Z80 core (ISC); no code was taken from either.
+Their notices are in [NOTICE.md](https://github.com/alewman/z80-python/blob/main/NOTICE.md);
+every source and its licence is in
+[docs/provenance.md](https://github.com/alewman/z80-python/blob/main/docs/provenance.md).

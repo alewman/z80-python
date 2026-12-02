@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Opcode dispatch: which handler runs for each byte of each opcode page.
 
 The Z80 decodes five pages of 256 opcodes: the main page, and the pages after

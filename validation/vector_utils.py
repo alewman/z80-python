@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Core test logic for running a SingleStepTests/z80 JSON vector file.
 
 The SingleStepTests/z80 project (https://github.com/SingleStepTests/z80) ships

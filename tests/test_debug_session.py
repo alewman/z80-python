@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Dependency-free debug-session control and evidence contracts."""
 
 from dataclasses import replace

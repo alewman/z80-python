@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Tests for the reproducible Z80 benchmark harness."""
 
 import json

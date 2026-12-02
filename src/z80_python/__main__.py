@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Load a program and step through it: ``python -m z80_python``.
 
     python -m z80_python --load program.bin@0x100 --pc 0x100

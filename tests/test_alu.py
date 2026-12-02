@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Arithmetic and logic: one instruction per row, checked in full.
 
 The rows cover 8- and 16-bit arithmetic and logic, INC/DEC, DAA, CPL, NEG,

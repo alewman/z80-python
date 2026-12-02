@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Unit tests for the Z80 CPU skeleton (src/z80_python/)."""
 
 import pytest

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Incremental processor-trace comparison and first-divergence diagnosis."""
 
 from dataclasses import fields, replace

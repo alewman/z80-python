@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The smallest complete host: 64 KiB of RAM and nothing on the I/O bus.
 
 The CPU takes its bus as callables. A bytearray's own ``__getitem__`` and
