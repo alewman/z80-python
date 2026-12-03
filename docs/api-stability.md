@@ -22,7 +22,12 @@ The supported surface includes:
   `trace_manifest`, `diff_manifest`, the manifest JSON form, and the command line;
 - `CommandDebugger` and command result/error values;
 - `z80_python.timing`: `instruction_timing`, `InstructionTiming` and
-  `AccessTiming`, where in an instruction each of its accesses falls; and
+  `AccessTiming`, where in an instruction each of its accesses falls; and,
+  added without changing those, `bus_timing`, `interrupt_timing`, `nmi_timing`,
+  `halt_timing`, `next_step_timing`, `BusTiming` and `BusCycle` (every T-state
+  of a step placed, with the source of its address: the source names, the
+  cycle kinds and the `t` convention are part of the contract), and
+  `Z80CPU.next_step_kind`; and
 - trace comparison values and functions.
 
 The package ships a `py.typed` marker so these annotations are available to static

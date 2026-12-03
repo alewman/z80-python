@@ -33,7 +33,8 @@ tier decides, and a claim is only as strong as the highest tier that checks it.
 | SingleStepTests/z80, pinned revision | emulator-derived | a generator its README calls "a semi-port from Ares" | every opcode: registers, flags, WZ, Q, R, memory, I/O, T-states, and each memory access's kind, address, value and order | anything its generator gets wrong; interrupts |
 | FUSE 1.6.0 `z80/tests` | emulator-derived | FUSE's own core | 1,356 single-instruction cases with bus events | where FUSE predates later findings (six cases, listed below) |
 | superzazu/z80 cross-check | emulator-derived | an independent C core | the interrupt lifecycle: IM 0/1/2, NMI, EI delay, HALT | its own IM 0 bug (one xfail) |
-| UM0080; Young v0.91 | documentation | Zilog's manual; Young's measurements and reading | every handler's rule, cited in its docstring; prefix runs (Young 3.7) | behaviour neither describes (WZ, Q) |
+| UM0080; Young v0.91 | documentation | Zilog's manual; Young's measurements and reading | every handler's rule, cited in its docstring; prefix runs (Young 3.7); the interrupt, NMI and halted steps' bus timing | behaviour neither describes (WZ, Q) |
+| ZX Spectrum FAQ 48K reference v1.1.5; Sinclair Wiki "Contended memory" (rev. 1840) | documentation | per-instruction contention breakdowns compiled from work on real 48Ks | the bus timing's cycles, internal T-states and address sources, instruction by instruction ("Every T-state and its address") | interrupts, HALT; T-states a 48K ULA does not contend |
 
 **Bus-transaction order has no hardware oracle at all.** Every hardware-tier
 oracle compares state, not the sequence of accesses that produced it, so the
@@ -185,9 +186,9 @@ decides which way it goes. `tests/test_access_timing.py` re-derives the table
 and runs this core on one case of every shape: 1,671 shapes, each with the
 table's accesses in the table's order and one of its lengths. The claim is
 emulator-derived, as the pin traces are; the undefined ED opcodes and stray
-DD/FD prefixes, absent from the corpus, are timed by rule (Young 3.4, 3.7), and
-interrupt acknowledge cycles are not covered. Internal cycles and the M1
-refresh address are still not modelled.
+DD/FD prefixes, absent from the corpus, are timed by rule (Young 3.4, 3.7).
+Internal T-states, addresses, and the steps that are not instructions are in
+the bus timing below; `instruction_timing` itself is unchanged.
 
 The distinction is not academic. Two write orderings that leave identical memory
 are indistinguishable to every state-comparing oracle -- ZEXALL, z80test, and
@@ -196,6 +197,144 @@ memory-mapped registers or contended-memory timing observes the difference.
 `EX (SP),HL` and its `IX`/`IY` forms wrote the low byte first until commit
 `2afb3f9`; the whole suite passed before and after that fix, and only the pin
 traces could tell them apart.
+
+### Every T-state and its address: the bus timing
+
+A board whose memory is contended by address needs every T-state the Z80 holds
+an address on the bus, not only the accesses: the ZX Spectrum's Ferranti ULAs
+stall the CPU at internal T-states too (the Spectrum FAQ's `pc+1:1 x 5` after
+`JR`, the Sinclair Wiki's `ir:1 x 2` after `INC BC`). `z80_python.timing.bus_timing`
+places every T-state of an instruction: each access with the *source* of its
+address (`pc+1`, `hl`, `sp-2`, `ix+d`, `nn`, `a:n`, ...), and each internal
+T-state, `("internal", t, source)`, with the source of the address held there
+(the module's docstring lists the sources). It is a separate function, so
+`instruction_timing` and its results stay exactly as they were.
+
+**Derived from the corpus, with the same tier.** `scripts/derive_access_timing.py`
+now also writes `_bus_timing.py` from the same read of the corpus. Each case's
+`cycles` array gives the address on every T-state. For every access it checks
+the span the corpus shows (an opcode fetch: two samples at its address, then two
+at the refresh address `I:R`, R before that fetch's increment; a memory read or
+write: three samples; an I/O cycle: four), that spans never overlap, and that
+the address holds through each. Every sample outside the spans is an internal
+T-state. Each access and internal T-state is then matched against every named
+candidate (the registers as the instruction starts, plus `ir` as the latest
+fetch left it), and the script refuses to write unless exactly **one** candidate
+fits every case of the instruction: on the pinned corpus, all 1,671 shapes
+resolve, with no T-state unmatched and none ambiguous. Shorter shapes must be
+exactly the longest shape's cycles that start before they end (checked), and
+the block repeats' last pass comes from the one-shot form as for the access
+table. `--check` compares both generated files; the slow test
+`test_the_committed_bus_table_is_a_fresh_derivation_from_the_corpus` does the
+same. All of this is as strong as SingleStepTests' generator (a semi-port from
+Ares): emulator-derived.
+
+**The steps that are not instructions: documentation, with one hypothesis.** The
+corpus has no interrupt cases. `interrupt_timing(mode)`, `nmi_timing()` and
+`halt_timing()` come from Zilog's timing diagrams, and `next_step_timing(cpu,
+data)` picks the right table using the new `Z80CPU.next_step_kind` (a
+side-effect-free reading of `step()`'s own order: reset, NMI, interrupt,
+halted, instruction).
+
+| Step | Cycles (`kind` at `t`, source) | T | Evidence |
+| --- | --- | ---: | --- |
+| IM 0 (RST byte), IM 1 | acknowledge 3 `pc` (T1-T2, two wait states, T3-T4 with `ir`); internal 6 `ir`; write 8 `sp-1`; write 11 `sp-2` | 13 | DOC: UM0080 p. 13 Fig. 9 (M1 with IORQ, PC on the bus, two automatic wait states), p. 19 ("two more than the normal number"); Young 5.2 |
+| IM 2 | as IM 1, then read 14 `i:v`, read 17 `i:v+1` | 19 | DOC: UM0080 p. 20; Young 5.2. Vector reads after the pushes: step()'s order, cross-checked against superzazu/z80 (emulator-derived) |
+| NMI | fetch 1 `pc` (byte ignored); internal 4 `ir`; write 6 `sp-1`; write 9 `sp-2` | 11 | DOC: UM0080 p. 14 Fig. 10 (an ordinary fetch, data ignored), p. 19 ("as if it had recycled a restart"); Young 5.1 |
+| halted | fetch 1 `pc-1` (byte ignored) | 4 | DOC: UM0080 p. 14 ("a normal M1 (fetch) cycle except that the data ... is ignored"), p. 15 Fig. 11 note ("The HALT instruction is repeated"); Young 5.4 (PC not increased while halted) |
+| RESET (as step() models it) | none | 3 | docs/interrupt-lifecycle.md |
+
+- **The acknowledge's offset** (`t == 3`) applies the corpus's own sampling
+  rule to Figure 9: a strobe that falls during one T-state shows from the next
+  sample (MREQ falls in T1 and shows at T2; an I/O cycle's IORQ falls at T2 and
+  shows at its wait state, `t == T1 + 2`), and the acknowledge's IORQ falls in
+  the first wait state. DOC for the signal, the rule for the number.
+- **HYPOTHESIS: the T-state after the acknowledge or the NMI's fetch holds
+  `ir`,** as the corpus shows for `RST` (SST `ff.json`), by the manual's "restart"
+  wording. No source here observes that T-state's address.
+- **Provisional: the halted fetch's address.** The manual and Young put it at the
+  HALT opcode (`pc-1`, since `step()` has moved `pc` past HALT to the address the
+  response pushes); MAME's z80 (`z80.lst`, BSD-3, read for facts) fetches at `pc`,
+  the byte after. The two readings differ only where a HALT is the last byte of a
+  contended region. The documentation is the default by the tier order; a
+  hardware timing test that separates them decides.
+- In these steps the core calls `read_byte`/`write_byte` only for the `read` and
+  `write` cycles: the ignored fetches and the acknowledge (whose byte the device
+  passed to `request_maskable_interrupt`) make no call. The tests check the calls
+  and their addresses against the tables for IM 0/1/2, NMI and a halted step.
+
+**Judged against the ZX Spectrum's published breakdowns.** Two tables give every
+contended T-state of every instruction: the comp.sys.sinclair FAQ's "16K/48K ZX
+Spectrum Reference" v1.1.5 (FAQ48; compiled from work on real machines,
+documentation here) and the Sinclair Wiki's "Contended memory" article, its ULA
+column (CC BY-SA 4.0, revision 1840; documentation). `tests/contention_breakdowns.py`
+restates each row as data keyed by opcode (facts only), applying the tables'
+own rule for DD/FD prefixes: 1,777 instructions (every corpus instruction but
+HALT, which neither lists, and the 176 undefined ED opcodes).
+`tests/test_bus_timing.py` renders the bus timing in their notation (`source:n`
+at each cycle's T1, `IO` for an I/O cycle, `[...]` for the jumping or repeating
+way) and requires the differences to be exactly these:
+
+| Row (opcodes) | FAQ48 | Wiki, ULA column | Bus timing (longest way \| shortest way) | Which |
+| --- | --- | --- | --- | --- |
+| LD A,I / LD A,R / LD I,A / LD R,A (4) | `pc:4,pc+1:5` | `pc:4,pc+1:4,ir:1` | `pc:4,pc+1:4,ir:1` | FAQ48 (C13) |
+| INC/DEC dd, LD SP,HL (9; 18 with DD/FD) | `pc:6` | `pc:4,ir:1 x 2` | `pc:4,ir:1 x 2` | FAQ48 (C13) |
+| ADD HL,dd (4; 8 with DD/FD) | `pc:11` | `pc:4,ir:1 x 7` | `pc:4,ir:1 x 7` | FAQ48 (C13) |
+| ADC/SBC HL,dd (8) | `pc:4,pc+1:11` | `pc:4,pc+1:4,ir:1 x 7` | `pc:4,pc+1:4,ir:1 x 7` | FAQ48 (C13) |
+| RET cc (8; 16 with DD/FD) | `pc:5,[sp:3,sp+1:3]` | `pc:4,ir:1,[sp:3,sp+1:3]` | `pc:4,ir:1,sp:3,sp+1:3 \| pc:4,ir:1` | FAQ48 (C13) |
+| PUSH dd, RST n (12; 24 with DD/FD) | `pc:5,sp-1:3,sp-2:3` | `pc:4,ir:1,sp-1:3,sp-2:3` | `pc:4,ir:1,sp-1:3,sp-2:3` | FAQ48 (C13) |
+| DJNZ (1; 2 with DD/FD) | `pc:5,pc+1:3,[pc+1:1 x 5]` | `pc:4,ir:1,pc+1:3,[pc+1:1 x 5]` | `pc:4,ir:1,pc+1:3,pc+1:1 x 5 \| pc:4,ir:1,pc+1:3` | FAQ48 (C13) |
+| INI/IND, INIR/INDR (4) | `pc:4,pc+1:5,IO,hl:3,[hl:1 x 5]` | `pc:4,pc+1:4,ir:1,IO,hl:3,[hl:1 x 5]` | `pc:4,pc+1:4,ir:1,IO,hl:3,hl:1 x 5 \| pc:4,pc+1:4,ir:1,IO,hl:3` | FAQ48 (C13) |
+| OUTI/OUTD (2) | `pc:4,pc+1:5,hl:3,IO` | `pc:4,pc+1:4,ir:1,hl:3,IO` | `pc:4,pc+1:4,ir:1,hl:3,IO` | FAQ48 (C13) |
+| OTIR/OTDR (2) | `pc:4,pc+1:5,hl:3,IO,[hl:1 x 5]` | `pc:4,pc+1:4,ir:1,hl:3,IO,[bc:1 x 5]` | `pc:4,pc+1:4,ir:1,hl:3,IO,b-1:c:1 x 5 \| pc:4,pc+1:4,ir:1,hl:3,IO` | both: see below |
+| BIT b,(ii+n) (128) | `pc+1:4,pc+2:3,pc+3:3,pc+3:1 x 2,ii+n:3,ii+n:1` | `pc:4,pc+1:4,pc+2:3,pc+3:3,pc+3:1 x 2,ii+n:3,ii+n:1` | as the Wiki | FAQ48 (C7, its own slip) |
+| EX (SP),HL (1; 2 with DD/FD) | `pc:4,sp:3,sp+1:4,sp(write):3,sp+1(write):3,sp+1(write):1 x 2` | `pc:4,sp:3,sp+1:3,sp+1:1,sp+1(write):3,sp(write):3,sp(write):1 x 2` | as the Wiki | FAQ48 (C14) |
+
+(The C numbers are zxspectrum-python's, `docs/handoff-brief.md`.) Every other
+row agrees with both, including every `pc+n:1 x k`, `hl:1 x k`, `de:1 x k` and
+`ii+n:1` internal entry.
+
+- **C13, 122 instructions (OTIR/OTDR among them):** FAQ48 counts the T-states after an opcode fetch as
+  part of the fetch, uncontended (`pc:6`); the corpus shows the refresh address
+  `I:R` held there, as the Wiki's `ir:1` entries say. Woodmass's IR contention
+  tests (real-machine results) are the judge.
+- **C7, 128 instructions:** FAQ48's `BIT b,(ii+n)` row lacks the prefix's `pc:4`
+  its own notes require; the table has it.
+- **C14, 3 instructions:** FAQ48 writes SP first in EX (SP),HL; the corpus, FUSE
+  and the Wiki write SP+1 first (this core since `2afb3f9`), with one internal
+  T-state after the SP+1 read and two after the last write.
+- **OTIR/OTDR's repeat, 2 instructions:** the address held for the five extra
+  T-states is B-1:C, BC after OUTI's decrement of B. FAQ48 says `hl`; the Wiki
+  says `bc`, which matches if read as BC at that moment, but by both tables'
+  stated convention (registers at their starting values) means B:C, one more in
+  B. A contended-memory board sees the difference only where B crosses a
+  contended boundary (B = 40h or 80h on the 48K). The 48K NEC contention suite
+  or a dedicated test decides.
+
+What judges the table is still the hardware: these breakdowns are documentation,
+and the corpus is emulator-derived. zxspectrum-python's rungs R2 and R3 (its
+per-instruction contention trace against these breakdowns, then the
+hardware-verified timing suites) are where the bus timing meets real machines.
+
+**Seeded faults** (`scripts/seed_timing_faults.py`, each a one-line change to a
+copy of the repository; with `--corpus`, the derivation's `--check` too):
+
+| Fault | Caught by |
+| --- | --- |
+| an internal entry's source: INC BC's second T-state shows `pc` | tests; derivation `--check` |
+| an internal entry's source: LDIR's repeat holds `hl` | tests; derivation `--check` |
+| the acknowledge has one wait state, not two | tests (tiling, Figure 9's six T-states) |
+| the halted M1 cycle takes 5 T-states | tests (tiling, the halted step's length) |
+| `next_step_kind` ignores the EI delay | tests (`next_step_kind` against `step()`) |
+
+**Gate record (branch `internal-cycles`, 2026-12-02,** shared machine under load, the
+SingleStepTests corpus at the pinned revision present; FUSE, z80test, ZEX and the
+interrupt oracle not fetched, so their 17 tests skip): full suite 4,931 passed, 17
+skipped on CPython 3.14.4 (384 s) and on PyPy 7.3.20 (381 s), against 4,915 passed,
+17 skipped at `b59c80b` (the 16 new tests are the bus timing's; no existing test
+changed); `ruff check .` clean; `derive_access_timing.py --check` on PyPy: both
+generated files match the corpus, and `_access_timing.py` is byte-identical to
+`b59c80b`'s.
 
 ## ZEX long-sequence certification
 

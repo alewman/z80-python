@@ -349,3 +349,24 @@ class Z80CPU(
         """Cancel a requested NMI that has not yet reached an instruction boundary."""
 
         self._non_maskable_interrupt_pending = False
+
+    @property
+    def next_step_kind(self) -> str:
+        """What the next :meth:`step` will do, if nothing changes before it.
+
+        ``"reset"``, ``"nmi"``, ``"interrupt"`` (the maskable interrupt response),
+        ``"halted"`` (one idle M1 cycle) or ``"instruction"``, decided in
+        :meth:`step`'s own order. A board uses it to choose the step's bus timing
+        (``z80_python.timing.next_step_timing``) before running it, without
+        reading the private EI delay. It has no side effects.
+        """
+
+        if self._reset_pending:
+            return "reset"
+        if self._non_maskable_interrupt_pending:
+            return "nmi"
+        if self.iff1 and self._ei_delay <= 0 and self._pending_maskable_interrupt is not None:
+            return "interrupt"
+        if self.halted:
+            return "halted"
+        return "instruction"

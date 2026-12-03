@@ -1,8 +1,14 @@
 # Interrupt Lifecycle
 
 `z80-python` models maskable interrupts and NMIs as deterministic state
-transitions at instruction boundaries. It deliberately does not attempt to expose
-individual interrupt-acknowledge bus cycles or memory-contention timing.
+transitions at instruction boundaries. It deliberately does not step through
+individual interrupt-acknowledge bus cycles or apply memory contention. A board
+that needs to place them asks `z80_python.timing` instead: `interrupt_timing(mode)`,
+`nmi_timing()` and `halt_timing()` give each such step's cycles, T-state by
+T-state, from Zilog's timing diagrams, and `cpu.next_step_kind` says, without
+side effects, which kind of step the next `step()` will be (`"reset"`, `"nmi"`,
+`"interrupt"`, `"halted"` or `"instruction"`); see docs/validation.md, "Every
+T-state and its address".
 
 ## Host protocol
 
@@ -103,4 +109,5 @@ chapter 5: a long sequence of DDs holds interrupts off like a sequence of EIs).
 This API covers the common interrupt lifecycle needed by single-CPU machine hosts,
 including arcade boards and home-computer emulators. It does not model
 interrupt-acknowledge bus callbacks, daisy-chain priority, floating-bus values,
-cycle-accurate timing, or memory contention.
+cycle-accurate timing, or memory contention; the timing tables above let a board
+model the last two itself.

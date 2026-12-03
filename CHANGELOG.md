@@ -25,6 +25,19 @@ fact; entries from 0.4.0 onward are written as the work lands.
   bus samples by `scripts/derive_access_timing.py`; `tests/test_access_timing.py`
   re-derives it and runs the core against every shape of every instruction.
   Emulator-derived tier. The execution path is unchanged.
+- `z80_python.timing.bus_timing(data)`: every T-state of an instruction placed,
+  each access with the source of its address (`pc+1`, `hl`, `sp-2`, `ix+d`, ...)
+  and each internal T-state (an address held with no MREQ or IORQ) as
+  `("internal", t, source)`, for contended-memory boards (the ZX Spectrum's
+  ULA, requested by zxspectrum-python, samcoupe-python, cpc-python and
+  enterprise-python). Derived from the same corpus by the same script, which
+  refuses unless exactly one source fits every case; compared with the ZX
+  Spectrum FAQ's and the Sinclair Wiki's contention breakdowns, every
+  difference listed in docs/validation.md. `interrupt_timing(mode)`,
+  `nmi_timing()`, `halt_timing()` and `next_step_timing(cpu, data)` cover the
+  steps that are not instructions, from Zilog's timing diagrams;
+  `Z80CPU.next_step_kind` says which kind of step comes next.
+  `instruction_timing`, its table and `step()` are unchanged.
 - `Z80CPU.cmos_out_c_zero` (default `False`): the undocumented `OUT (C),0`
   (ED 71) outputs 0xFF, as CMOS Z80s are reported to (the Game Gear's, for
   sms-python). The default keeps the NMOS 0 that the oracles check.
