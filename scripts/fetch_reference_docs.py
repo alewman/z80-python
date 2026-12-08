@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import time
 import urllib.request
 from pathlib import Path
 
@@ -40,7 +41,9 @@ PINNED_SHA256 = {
     "YOUNG": "6413048f39c2e735373b1fb23102599133bc64ccd0ed63b16fbc1173643d7a9d",
 }
 
-USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) z80-python/docs-fetch"
+# An honest, generic client name (no personal details); one request at a time, with a pause.
+USER_AGENT = "reference-fetch/1.0 (one-time pin of public documents)"
+PAUSE_SECONDS = 5
 
 
 def _sha256(path: Path) -> str:
@@ -55,6 +58,7 @@ def fetch(name: str, dest: Path) -> Path:
     url, filename, title = DOCUMENTS[name]
     target = dest / filename
     if not target.exists():
+        time.sleep(PAUSE_SECONDS)
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(request) as response, target.open("wb") as handle:
             while chunk := response.read(1024 * 1024):
