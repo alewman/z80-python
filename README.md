@@ -1,5 +1,10 @@
 # z80-python
 
+> **Lineage:** **z80-python** → z80-rust → z80-rust-fast (z80-python-fast, a Python speed fork) ·
+> boards: sms-python, colecovision-python, megadrive-python, neogeo-python, system16-python,
+> zxspectrum-python, galemu · fixes start here and flow down by merges ·
+> [family charter](https://github.com/alewman/emulator-lineage/blob/main/docs/charter.md)
+
 [![CI](https://github.com/alewman/z80-python/actions/workflows/ci.yml/badge.svg)](https://github.com/alewman/z80-python/actions/workflows/ci.yml)
 [![Oracles](https://github.com/alewman/z80-python/actions/workflows/oracles.yml/badge.svg)](https://github.com/alewman/z80-python/actions/workflows/oracles.yml)
 
