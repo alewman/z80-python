@@ -1,4 +1,11 @@
+<!-- SPDX-License-Identifier: MIT -->
 # 0001: An M1-cycle signal for boards
+
+> **History.** This is the decision record for the `read_m1` hook, kept as it was written on
+> 2026-11-12. The hook was then rebased onto `main` and merged at `4eb77a6` (2026-12-07), so the
+> "Status" line and the commit names below are those of that day. The current state is in
+> [status.md](../status.md) and [validation.md](../validation.md) ("Commit names" there gives
+> the present names); where they differ, they are right.
 
 Status: implemented on branch `m1-fetch-hook` (local), approved by the owner
 on 2026-11-12. This repository had no issue or decision records before this

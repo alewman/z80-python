@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Changelog
 
 All notable changes to `z80-python` are recorded here. The format follows
@@ -16,6 +17,11 @@ fact; entries from 0.4.0 onward are written as the work lands.
   directly after the second one (Young 5.5). `EI; DI` no longer leaves the
   delay counter at -1, which made `capture_state()` raise until the next `EI`
   or RESET. Found by z80-python-fast's lockstep fuzz.
+- RESET clears I and R as well as PC, as Zilog's manual says (UM0080, "RESET").
+  Until now the core kept both. A host that cleared them itself after a reset
+  can stop. Found by megadrive-python, whose sound Z80 is reset by the 68000.
+  (Commit `1cec5c9`, 2026-09-22; this entry was added on 2026-12-22, when the
+  change was found to have none.)
 
 ### Added
 

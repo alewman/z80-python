@@ -1,4 +1,10 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Validation evidence and scope
+
+> What was run on `main` most recently, and what has not been rerun since release 0.4.0, is in
+> [status.md](status.md). The commits named on this page carry the names they had before the
+> history was rewritten on 2026-11-19; [Commit names](#commit-names) at the end gives the
+> present ones.
 
 ## Claim
 
@@ -30,7 +36,7 @@ tier decides, and a claim is only as strong as the highest tier that checks it.
 | raxoft z80test 1.2a: `z80full`, `z80memptr`, `z80ccf` | hardware-captured | CRCs recorded on a 48K ZX Spectrum's Zilog NMOS Z80 | every flag (X/Y included) and register for most instructions; WZ through a following `BIT n,(HL)`; SCF/CCF after every instruction (Q) | T-states, bus order, interrupts, R, `RST`, prefix runs |
 | ZEXDOC / ZEXALL (Cringle 1994) | hardware-captured | per-group CRCs "found empirically on a real Z80" (the program's own source) | long sequences of register, flag (ZEXALL: X/Y too) and memory state | WZ, Q, R, I/O, HALT, T-states, interrupts; a CRC names a group, not a case |
 | (none for the Z80) | hardware-corrected | -- | -- | -- |
-| SingleStepTests/z80, pinned revision | emulator-derived | a generator its README calls "a semi-port from Ares" | every opcode: registers, flags, WZ, Q, R, memory, I/O, T-states, and each memory access's kind, address, value and order | anything its generator gets wrong; interrupts |
+| SingleStepTests/z80, pinned revision | emulator-derived | a generator its source calls "a semi-port from Ares" (`generation/z80_opcodes.js`; its README: "created by translating Ares' Z80 core") | every opcode: registers, flags, WZ, Q, R, memory, I/O, T-states, and each memory access's kind, address, value and order | anything its generator gets wrong; interrupts |
 | FUSE 1.6.0 `z80/tests` | emulator-derived | FUSE's own core | 1,356 single-instruction cases with bus events | where FUSE predates later findings (six cases, listed below) |
 | superzazu/z80 cross-check | emulator-derived | an independent C core | the interrupt lifecycle: IM 0/1/2, NMI, EI delay, HALT | its own IM 0 bug (one xfail) |
 | UM0080; Young v0.91 | documentation | Zilog's manual; Young's measurements and reading | every handler's rule, cited in its docstring; prefix runs (Young 3.7) | behaviour neither describes (WZ, Q) |
@@ -270,8 +276,9 @@ the read sequence exactly as `read_byte` alone does.
 
 ## Hardware-oracle validation (z80test)
 
-SingleStepTests is emulator-derived: its generator is, in its README's words,
-"a semi-port from Ares". ZEXDOC and ZEXALL are hardware-captured but coarse:
+SingleStepTests is emulator-derived: its generator is, in its own source
+comment (`generation/z80_opcodes.js`), "a semi-port from Ares"; its README says
+the tests were "created by translating Ares' Z80 core". ZEXDOC and ZEXALL are hardware-captured but coarse:
 each compares one CRC per instruction group with "an expected value that was
 found empirically on a real Z80" (zexall.z80's header), so a failure names a
 group, not a case, and WZ, Q, R, I/O and T-states never reach the CRC.
@@ -311,9 +318,11 @@ of the port address, whole instructions until the requested T-states have
 elapsed) and compares registers, MEMPTR, I, R, IFF1, IFF2, IM, the halted
 flag, the T-state total, and every listed memory byte. The bus events in
 the expected file are not compared here: transaction order is certified
-against SingleStepTests' pin traces instead, which is the same property
-measured by a hardware-corrected oracle rather than an emulator-derived one.
-FUSE is the weaker witness for it and adds nothing once the stronger gate
+against SingleStepTests' pin traces instead, which record the same property
+once per T-state. (Corrected 2026-12-22: this sentence called SingleStepTests
+"a hardware-corrected oracle rather than an emulator-derived one". It is
+emulator-derived, as the tier table above says; both witnesses to bus order
+are emulators.) FUSE adds nothing for bus order once that gate
 runs -- though it is what first surfaced the `EX (SP),rr` ordering defect,
 which is the proper use of a tier-3 oracle: a detector, never a judge.
 
@@ -322,8 +331,12 @@ Fetch the pinned release with `python scripts/fetch_fuse_tests.py`
 `python -m pytest tests/test_fuse_suite.py -q`.
 
 Result at commit `cab1598`: **1,350 of 1,356 agree**. The six that do not
-are pinned as strict expected failures, each with the hardware-derived
-source the core follows instead:
+are pinned as strict expected failures, each with the source the core follows
+instead. (Corrected 2026-12-22: this read "the hardware-derived source". For
+the four interrupted I/O block cases the source is hardware-captured,
+z80test's `z80memptr`; for `76` and `edb9_2` it is SingleStepTests alone,
+which is emulator-derived like FUSE, so those two are one emulator against
+another and the core follows the one that also carries the bus traces.)
 
 | Case | FUSE 1.6.0 expects | This core, and why |
 | --- | --- | --- |
@@ -410,6 +423,10 @@ higher-tier source:
   (hardware-captured; its `BIT N,[R,(HL)]` test compares every flag) agrees
   with the core, as does SingleStepTests; Young's text is the outlier.
 
+## Speed: the 0.4.0 ablation ladder
+
+(This heading was lost when the section above was inserted, and restored on
+2026-12-22; the release note and the certification record refer to it.)
 
 0.4.0 made the core faster one change at a time, each change a commit that
 had to pass every oracle and to measure faster, or be reverted. Six rungs were
@@ -494,3 +511,56 @@ Under CPython 3.14.4 the same comparison was within 1% on all three workloads.
 The dispatch shape was preserved by design; the PyPy gain most likely comes
 from the removed `_op_prefix_ignored_basic` indirection on NOP, LD rr,nn,
 EX AF,AF' and DJNZ, which the base workload exercises heavily.
+
+## Since 0.4.0: `main`
+
+Five changes to the core have landed on `main` since the 0.4.0 record above (CHANGELOG.md,
+"Unreleased"). Their evidence, by tier:
+
+| Change | Commit | Rests on | Tier |
+| --- | --- | --- | --- |
+| RESET clears I and R | `1cec5c9` | UM0080, "RESET" | documentation |
+| Opt-in CMOS `OUT (C),0` outputs 0xFF | `1b58412` | reports (a test suite that tells a CMOS Game Gear from an NMOS Master System by it); off by default, and the default is what the oracles check | documentation |
+| `EI` re-arms its delay | `d37c8e8` | Young 5.5 | documentation |
+| Access-timing table | `2f334ef` | SingleStepTests' per-T-state samples | emulator-derived |
+| `read_m1` hook | `a2a0160`, merged at `4eb77a6` | UM0080 and Young ([issue 0001](issues/0001-m1-cycle-signal.md)) | documentation |
+
+None of the five has a hardware-captured check. The oracle runs on `main` after them, and the
+ZEXDOC/ZEXALL runs that have not been repeated, are listed with commits and dates in
+[status.md](status.md).
+
+## Commit names
+
+The repository's history was rewritten on 2026-11-19. Two things were removed from every
+commit: a hand-off brief under `docs/`, and a copy of FUSE's GPL-2.0 test files under
+`validation/fuse_data/` (they are fetched by `scripts/fetch_fuse_tests.py` and are not kept in
+the repository). Every commit after them got a new name, and the tags were moved to the new
+commits. The records on this page, in the release notes, in CHANGELOG.md and in issue 0001
+were written with the old names and are left as written. The present names:
+
+| Name in the records | Present name | Date | Subject |
+| --- | --- | --- | --- |
+| `d54cad1` | `2dbedff` | 2026-09-05 | Confirm NMI ignores the EI delay |
+| `ab6ef87` | `d0e3719` | 2026-09-06 | Make every opcode handler greppable by mnemonic |
+| `50125da` | `a70bcca` | 2026-09-06 | Add a Z80 primer |
+| `9e15acc` | `6566050` | 2026-09-06 | Make fetch_z80test.py place the .tap programs |
+| `cab1598` | `73dd7ab` | 2026-09-07 | Merge pull request #5 (prefix-sequences) |
+| `2afb3f9` | `1405c95` | 2026-09-10 | Write EX (SP),rr in hardware order |
+| `651b7bf` | none; its tree without the brief is `a0c5e40`, tag `v0.4.0-rc1` | 2026-09-18 | (the commit changed only the brief) |
+| `764ddd8` | `c7c238f` | 2026-09-18 | Take the bus as callables |
+| `090fa0c` | `284e6ba` | 2026-09-18 | Dispatch through one 256-entry table per opcode page |
+| `88ea008` | `ef5199c` | 2026-09-18 | Keep F as one int |
+| `c48395c` | `10d274c` | 2026-09-18 | Write Q in place |
+| `a48341b` | `f67e0e5` | 2026-09-18 | Collapse the 26 IX/IY handlers into three |
+| `695e47f` | `075a3d8` | 2026-09-18 | Fetch and dispatch the opcode inside step() |
+| `b1720b6` | `f9cb279` | 2026-09-18 | Prepare the 0.4.0 release (the certified commit) |
+| `500608c` | `cc2f794`, tag `v0.4.0` | 2026-09-21 | Merge pull request #12 |
+| `9712af1` | `a2a0160` after a rebase onto `main` | 2026-11-12 | Add an optional read_m1 hook |
+
+How the pairs were made (2026-12-22): by commit subject and date, then by comparing the two
+trees with `git diff --name-only old new` in a clone that still holds the old commits. The
+first five pairs have identical trees. `2afb3f9` and `1405c95` differ only in
+`validation/fuse_data/`. Every pair from `764ddd8` to `500608c`, and `651b7bf` against
+`a0c5e40`, differs only in the brief. `9712af1` and `a2a0160` are not the same tree: the hook
+was rebased onto a later `main`, so the 2026-11-12 run recorded in issue 0001 is of a tree that
+is not on `main` (status.md). The old commits are not in the public repository.
