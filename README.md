@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # z80-python
 
 > **Lineage:** **z80-python** → z80-rust → z80-rust-fast (z80-python-fast, a Python speed fork) ·
@@ -8,142 +9,47 @@
 [![CI](https://github.com/alewman/z80-python/actions/workflows/ci.yml/badge.svg)](https://github.com/alewman/z80-python/actions/workflows/ci.yml)
 [![Oracles](https://github.com/alewman/z80-python/actions/workflows/oracles.yml/badge.svg)](https://github.com/alewman/z80-python/actions/workflows/oracles.yml)
 
-A readable, pure-Python Z80 **instruction-core reference implementation**.
+The Zilog Z80 is the 8-bit processor of the ZX Spectrum, the MSX computers, the Sega Master
+System and arcade boards such as Pac-Man and Galaxian, and the sound processor of the Mega
+Drive. This repository is that processor written in plain Python as a reference: each
+instruction is one ordinary method that cites the manual page its rule comes from. It is the
+specification the rest of this family's Z80 work is built from, so it is written to be read
+and checked, not to be fast.
 
-`z80-python` is a processor core built to be read, learned from, embedded in
-real machines, and inspected by humans and AI tools. It passes every oracle it
-is checked against, from values captured on real Zilog silicon (z80test,
-ZEXALL) to the emulator-derived SingleStepTests corpus, each named with its
-tier below. It implements the Z80 instruction set and deterministic processor
-lifecycle at instruction boundaries while leaving memory maps, devices, and
-machine scheduling to the host.
+**Choose this repository** to learn how the Z80 works, to step through a Z80 program with a
+debugger, or to build a machine in Python. For a Rust program, use
+[z80-rust](https://github.com/alewman/z80-rust), the same core transcribed. It is a processor
+only: memory, devices and timing between chips belong to the program that embeds it.
 
-The project is deliberately:
+## What works, and what does not
 
-- **readable** — every instruction is an ordinary Python method, not generated
-  code, a native extension, or an opaque optimization; tables only route each
-  opcode to its method, which cites the manual page its rule comes from;
-- **pure Python** — the core has no runtime dependencies and supports CPython and
-  PyPy;
-- **independently validated** — correctness claims come from external test
-  oracles, not from code-generation confidence;
-- **embeddable** — a host passes in its memory (and, optionally, I/O) as
-  callables and controls when the processor advances; and
-- **inspectable** — processor state, disassembly, bounded debugging with
-  breakpoints, watchpoints and bus-access tracking, structured traces, and
-  `python -m z80_python` for stepping a binary make execution explainable
-  without contaminating the hot core path.
+**Works.** Every opcode, documented or not, with every flag (the two undocumented ones
+included), the hidden registers emulator authors call WZ and Q, the refresh counter R, and the
+length of each instruction in clock periods (T-states). Reset, the non-maskable interrupt, the
+three maskable interrupt modes, the one-instruction delay after `EI`, and HALT are modelled
+between instructions. Around the core sit a debugger, a disassembler, state capture, a trace
+format and a kit for comparing a Z80 written in another language against this one.
 
-## Validation
+**Not here.** A computer: no memory map, video, sound or CP/M. The `WAIT` and `BUSREQ` pins,
+memory contention and anything finer than a whole instruction: `step()` returns a total, and a
+separate table says where in the instruction each memory access falls. An interrupting device
+may supply only an `RST` opcode in mode 0. Version 0.4.0 is on PyPI (2026-09-21); the `main`
+branch adds that table, a hook (`read_m1=`) that shows a host the opcode fetches apart from
+data reads, and three smaller changes, none released yet
+([changelog](https://github.com/alewman/z80-python/blob/main/CHANGELOG.md)).
 
-Each oracle below is named with its tier: where its expected values came from.
-A lower tier detects; the highest tier that checks a claim decides it
-([oracle tiers](https://github.com/alewman/z80-python/blob/v0.4.0/docs/validation.md#oracle-tiers)). The instruction core passes:
+**Not known.** The order of an instruction's memory accesses was never captured from a real
+chip here: it rests on two emulators' test sets agreeing. No hardware-captured answers exist in
+this repository for interrupt sequences, for runs of `DD`/`FD` prefixes, or for which cycles
+the `read_m1` hook reports; those rest on the manuals. The checks below have also missed a
+bug: in September 2026 a random side-by-side run in a sibling project found that `EI; EI`
+accepted an interrupt one instruction early, which every test set here had passed.
 
-- **hardware-captured:** three of raxoft/z80test's programs (`z80full`,
-  `z80memptr`, `z80ccf`), whose values were recorded on a real 48K ZX
-  Spectrum's Zilog NMOS Z80: every flag including the undocumented X/Y, WZ
-  (MEMPTR), and SCF/CCF's Q-dependent behavior, for the instructions it covers;
-- **hardware-captured, coarse:** **ZEXDOC** and **ZEXALL**, whose per-group
-  CRCs were "found empirically on a real Z80", under CPython and PyPy; they
-  cannot see WZ, Q, R, I/O or T-states;
-- **emulator-derived:** all **1,604** files of the pinned `SingleStepTests/z80`
-  corpus, **1,604,000 cases** covering registers, flags, memory, I/O, T-states,
-  `R`, WZ, Q and the order of memory accesses, generated by a port of the Ares
-  emulator;
-- **emulator-derived:** FUSE 1.6.0's Z80 core test set, **1,356** cases, of
-  which 1,350 agree and the six that do not are each decided by a higher-tier
-  source the core follows instead; and an interrupt-lifecycle cross-check
-  against the independent superzazu/z80 core;
-- **documentation:** runs of DD/FD prefixes, from Young's *The Undocumented Z80
-  Documented*; and every handler's rule, cited to a page of Zilog's manual or a
-  section of Young's in its docstring.
+## A short example
 
-The order of memory accesses has no hardware-captured oracle at all: it rests
-on SingleStepTests and FUSE agreeing.
-
-Release 0.4.0 was certified against every one of these, on both CPython and
-PyPy, at commit `b1720b6`. Exact source revisions, hashes, commands, timings,
-and scope limits are recorded in [the validation evidence](https://github.com/alewman/z80-python/blob/v0.4.0/docs/validation.md).
-
-This is an instruction-level semantic and lifecycle claim. It is **not** a claim
-of cycle-accurate bus-pin behavior or of a complete computer.
-
-### CI coverage
-
-The two badges cover different things, and neither covers everything. A green
-**CI** badge alone would not mean the oracle gates above passed, so they are
-separated rather than implied:
-
-| Badge | Runs | When |
-| --- | --- | --- |
-| **CI** | the fast suite, Ruff check and format, the example host, a wheel build and installed-API smoke test, on CPython 3.12/3.13/3.14 and PyPy 3.11; plus the FUSE oracle | every push and pull request |
-| **Oracles** | SingleStepTests (1,604 files, 1,604,000 cases), z80test (`z80full`, `z80ccf`, `z80memptr`), FUSE, and the superzazu/z80 interrupt cross-check, each against its pinned corpus | weekly, and on demand |
-
-**ZEXDOC and ZEXALL are certified locally, not in CI.** They need
-`zexdoc.com`/`zexall.com`, which no script here fetches, and take roughly 90
-minutes each under CPython. Their revisions, file hashes, commands and timings
-are in [the validation evidence](https://github.com/alewman/z80-python/blob/v0.4.0/docs/validation.md); treat that record, not a
-badge, as the citation for those two gates.
-
-## Vibe coded, oracle validated
-
-This project was developed with extensive AI assistance—“vibe coded” in the
-colloquial sense. That history is intentional and worth stating plainly: the
-implementation demonstrates what AI-assisted engineering can produce when the
-feedback loop is stronger than the model's confidence.
-
-Generated emulator code can be plausible and wrong, especially around prefixes,
-undocumented flags, WZ/MEMPTR, Q, and refresh behavior. The project therefore
-does not treat AI output or code review as proof. Independent SingleStep vectors,
-focused regressions, ZEX CRCs, and real emulator integrations are the authority.
-See [AI-assisted development and validation](https://github.com/alewman/z80-python/blob/v0.4.0/docs/ai-assisted-development.md).
-
-## Version status
-
-The current release is **`0.4.0`** (see its [release note](https://github.com/alewman/z80-python/blob/v0.4.0/docs/releases/0.4.0.md)
-and the [changelog](https://github.com/alewman/z80-python/blob/v0.4.0/CHANGELOG.md)). It changes how a host embeds the CPU; the
-changelog's **Breaking** section has the one-line migration.
-
-| Source | Status | Contents |
-| --- | --- | --- |
-| PyPI and GitHub `v0.4.0` | Current release | Callable embedding contract, 2.5x speed, every handler cited, oracle tiers, bus-access tracking and watchpoints |
-| PyPI and GitHub `v0.3.0` | Previous release | API hardening and advanced trace diagnostics |
-| GitHub `v0.2.0` | Milestone | RESET, CPU state, disassembly, and debugger foundations |
-
-### Install from PyPI
-
-```text
-python -m pip install z80-python
+```console
+python -m pip install z80-python    # Python 3.11 or newer (CPython or PyPy), no dependencies
 ```
-
-### Install the source tree
-
-```text
-git clone https://github.com/alewman/z80-python.git
-cd z80-python
-python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
-python -m pip install -e .
-```
-
-Recent Debian, Ubuntu, Fedora, and Homebrew Pythons refuse `pip install` into
-the system interpreter (PEP 668); the virtual environment line above is the
-supported way around that.
-
-For tests, linting, and development tools:
-
-```text
-python -m pip install -e ".[dev]"
-```
-
-The distribution is named `z80-python`; its public import is `z80_python` to
-avoid ambiguity with the unrelated `z80` distribution on PyPI.
-
-## Minimal host
-
-The host owns memory and devices and passes the CPU its buses as callables.
-The core always passes a 16-bit address and an 8-bit value, so a bytearray's
-own methods are a complete memory:
 
 ```python
 from z80_python import Z80CPU
@@ -151,202 +57,94 @@ from z80_python import Z80CPU
 memory = bytearray(0x10000)
 cpu = Z80CPU(memory.__getitem__, memory.__setitem__)  # read_byte, write_byte
 memory[:3] = bytes((0x3E, 0x2A, 0x3C))  # LD A,2Ah; INC A
-assert cpu.step() == 7
+assert cpu.step() == 7  # one instruction; returns the T-states it took
 assert cpu.step() == 4
 assert cpu.a == 0x2B
 ```
 
-Devices on the I/O bus come in as `read_port=` and `write_port=`; without them
-`IN` reads 0xFF and `OUT` goes nowhere. A board that must see M1 cycles passes
-`read_m1=`, called as `read_m1(address, kind)` once for every M1 cycle with an
-`M1Cycle`: `FETCH` for each opcode and prefix byte, whose returned byte the
-CPU executes (an encrypted Z80's opcode image), and `HALT`, `NMI` and
-`ACKNOWLEDGE` for the M1 cycles that read nothing the CPU uses, so the board
-can add its own M1 wait states. Without it fetches go through `read_byte` as
-before. This is the embedding contract of the
-whole family: [m6800-python](https://github.com/alewman/m6800-python) takes its
-bus the same way. [start-here](https://github.com/alewman/z80-python/blob/v0.4.0/docs/start-here.md#the-embedding-contract) has
-the rest. Until 0.4.0 a host subclassed `Z80CPU` and defined the four bus
-methods; that form now raises a `TypeError` naming this one.
+The host owns the memory and passes it in as two functions; devices on the I/O bus come in the
+same way as `read_port=` and `write_port=`. `step()` runs one instruction, or accepts one
+reset or interrupt. Registers are plain attributes. (The import is `z80_python` because the
+name `z80` on PyPI belongs to an unrelated project.) To work on the source instead:
 
-`step()` advances one instruction or accepted lifecycle boundary and returns its
-documented T-state total. Registers and modeled processor state are directly
-readable and writable. `decode_and_execute()` remains the historical
-instruction-only entry point; new hosts should normally use `step()`.
-
-## Processor lifecycle
-
-The core models external processor inputs as deterministic transitions between
-instructions:
-
-- **RESET** is host-controlled and level-sensitive. While asserted, each
-  `step()` applies the documented processor-state effects in 3 T-states without
-  fetching an instruction or accessing the stack.
-- **NMI** is accepted at the next available boundary, wakes HALT, preserves the
-  prior `IFF1` in `IFF2`, pushes `PC`, and enters `0x0066` in 11 T-states.
-- **Maskable interrupts** honor `IFF1`, the one-instruction `EI` delay, HALT, and
-  interrupt modes 0, 1, and 2. IM 0 is intentionally bounded to device-supplied
-  `RST` opcodes.
-
-RESET has priority over NMI; NMI has priority over an acceptable maskable
-interrupt. Hosts schedule devices from returned T-state totals and request
-interrupts through the public lifecycle API rather than mutating `PC`, `SP`, or
-interrupt flip-flops to synthesize entry.
-
-See [the interrupt lifecycle contract](https://github.com/alewman/z80-python/blob/v0.4.0/docs/interrupt-lifecycle.md) for exact
-state transitions and exclusions.
-
-## Reference-core boundary
-
-`z80-python` owns:
-
-- Z80 instruction semantics and documented instruction T-state totals;
-- registers, flags, alternate registers, and modeled internal processor state;
-- RESET, NMI, maskable interrupts, EI delay, RETN, and HALT behavior; and
-- processor-level observation and debugging values.
-
-A host machine owns:
-
-- ROM, RAM, memory maps, ports, mappers, and open-bus behavior;
-- video, audio, input, and other devices;
-- frame, scanline, clock, and interrupt scheduling;
-- device events and side-effect-free memory peeking; and
-- complete machine save states, deterministic replay, and rewind.
-
-Accordingly, the project does not claim:
-
-- cycle-accurate bus cycles, contention, `WAIT`, `BUSREQ`, or pin timing
-  (`read_m1` says that an M1 cycle happened and of which kind, not when; the
-  host adds any wait states);
-- a data byte read from the bus in the interrupt acknowledge (the IM 0/IM 2
-  byte comes from `request_maskable_interrupt`), daisy chains, or arbitrary
-  IM 0 injected instructions;
-- a complete CP/M system, arcade board, console, or computer; or
-- a universal machine scheduler or save-state format.
-
-These are scope boundaries, not unfinished promises. They keep the core readable,
-portable, and useful across different machines.
-
-## Learning and inspection
-
-New to the Z80? Read [Start here](https://github.com/alewman/z80-python/blob/v0.4.0/docs/start-here.md) first: the register file,
-the flag byte, the opcode bit fields every handler decodes, the prefix model,
-and the three internal registers (WZ, Q, R) that only emulator authors meet.
-
-The implementation is organized by instruction family behind a small public
-`Z80CPU` facade. Every opcode handler's docstring starts with its Zilog
-mnemonic, so `grep DJNZ src/` lands on the implementation, and ends with where
-its rule comes from: a page of Zilog's *Z80 CPU User Manual* or a section of
-Young's *Undocumented Z80 Documented*, plus the SingleStepTests file (and,
-where one exists, the z80test program) that pins any WZ or Q rule neither
-manual covers. The hardware reason behind each undocumented flag or MEMPTR
-effect is a comment on the line that encodes it. A test
-(`tests/test_readability.py`) enforces the mnemonic and the citations the same
-way the vector gate enforces correctness.
-
-The development tree also provides immutable `CPUState` capture and restoration
-for processor-owned state and a complete structured disassembler for every opcode
-form supported by the core. Disassembly requires an explicit side-effect-free byte
-reader: debugging must not accidentally acknowledge or mutate a mapped device.
-
-These APIs make the project useful as:
-
-- a reference while learning Z80 instructions and flags;
-- a tested foundation for emulators and machine experiments;
-- a source of deterministic examples and regression witnesses; and
-- an executable environment where an AI agent can inspect real state instead of
-  guessing from source code alone.
-
-See [CPU state](https://github.com/alewman/z80-python/blob/v0.4.0/docs/cpu-state.md), [disassembly](https://github.com/alewman/z80-python/blob/v0.4.0/docs/disassembly.md), and
-[undocumented behavior](https://github.com/alewman/z80-python/blob/v0.4.0/docs/undocumented-behavior.md).
-
-## Conformance for ports in other languages
-
-A manifest pins a machine (memory, initial state, host profile, interrupt
-events, stop rule); the reference core produces a trace for it, and a core in
-any language can be diffed against that trace after every instruction, with
-T-states and all 28 processor-state fields compared:
-
-```text
-python -m z80_python.conformance trace examples/conformance/interrupts.json --out ref.jsonl
-python -m z80_python.conformance diff  examples/conformance/interrupts.json yours.jsonl
+```console
+git clone https://github.com/alewman/z80-python && cd z80-python
+python -m venv .venv && . .venv/bin/activate && python -m pip install -e '.[dev]'
+python examples/minimal_z80_host.py    # prints A=0x2B; T-states=7+4
 ```
 
-See [conformance](https://github.com/alewman/z80-python/blob/v0.4.0/docs/conformance.md) for the host contract and the
-certification ladder, and [the trace schema](https://github.com/alewman/z80-python/blob/v0.4.0/docs/trace-schema.md) for the
-record format.
+## How it is tested, and what each test proves
 
-## Advanced diagnostics and tooling
+| Test | Its answers came from | Passing shows | It cannot show |
+| --- | --- | --- | --- |
+| raxoft z80test 1.2a: `z80full`, `z80memptr`, `z80ccf` | checksums recorded on a ZX Spectrum's Zilog NMOS Z80 | every flag and register result, WZ, and the Q rule of `SCF`/`CCF`, for the instructions it covers | T-states, access order, interrupts, R |
+| ZEXDOC and ZEXALL (Frank Cringle, 1994) | checksums its source says were found on a real Z80 | long runs of register, flag and memory results agree, one checksum a group, 67 of 67 groups each | WZ, Q, R, I/O, T-states, interrupts; which case in a group failed |
+| SingleStepTests z80: 1,000 cases for each of 1,604 opcode forms, 1,604,000 | another emulator (a port of ares), which generated them | this core and that emulator agree on registers, flags, WZ, Q, R, memory, I/O, T-states and the order of memory accesses | that either matches the chip; interrupts (each case is one instruction) |
+| FUSE 1.6.0's Z80 tests, 1,356 cases | the FUSE emulator's own core | 1,350 agree; in four of the other six z80test decides against FUSE, in two only SingleStepTests does | anything about the chip |
+| Interrupt scenarios against superzazu/z80, 10 | another Z80 core, written separately | 9 agree, T-states included; the tenth is a double-counted cycle in that core | that either matches the chip |
+| This repository's own tests, `tests/test_readability.py` among them | the manuals, cited by page | prefix runs, the `read_m1` hook and the interrupt rules do what the manuals say; every handler cites its page | that the manuals were read correctly |
 
-The following development-tree features support emulator diagnosis but are
-secondary to the instruction core itself:
+Results. Release 0.4.0 passed every row on CPython 3.14 and PyPy 7.3.20 (commit `f9cb279`,
+2026-09-18). `main` has changed the core since (commit `71e886b`, 2026-12-12): GitHub's weekly
+run passed SingleStepTests, z80test, FUSE and the interrupt scenarios on it on 2026-12-21, and
+the quick loop gave 4,694 passed and 7 expected failures on 2026-12-22. ZEXDOC and ZEXALL were
+not rerun on `main`; they take about 90 minutes each on CPython and are run by hand before a
+release. Commands, counts and dates: [status](https://github.com/alewman/z80-python/blob/main/docs/status.md);
+versions, hashes, limits: [validation](https://github.com/alewman/z80-python/blob/main/docs/validation.md).
 
-- `DebugSession` wraps an existing host with bounded execution, execute
-  breakpoints, lifecycle-aware records, T-state totals, and bounded history. It
-  adds no callback or history overhead when unused.
-- `CommandDebugger` is a dependency-free text-stream frontend for registers,
-  stepping, bounded runs, breakpoints, disassembly, memory display, and history.
-- Trace comparison finds the first differing instruction, lifecycle boundary,
-  timing result, or individual CPU-state field across two executions.
-- Versioned JSON Lines persistence allows large traces to be written, reloaded,
-  and compared incrementally without buffering complete runs.
-- Live lockstep comparison can advance two machines under a finite budget and
-  stop at the causal processor-visible difference while preserving bounded
-  pre-divergence context.
-
-A Galaxian integration proved the intended diagnostic behavior: two otherwise
-identical boards differed only in their vblank NMI-enable latch. Comparison
-stopped at the exact boundary where one scheduler first asserted pending NMI—one
-step before the later control-flow divergence into `0x0066`.
-
-These are deterministic tools, not an embedded LLM or AI provider. Any human UI,
-agent, MCP adapter, or model can consume the same structured contracts. See
-[debug sessions](https://github.com/alewman/z80-python/blob/v0.4.0/docs/debug-session.md), [trace comparison](https://github.com/alewman/z80-python/blob/v0.4.0/docs/trace-comparison.md),
-and [the tooling roadmap](https://github.com/alewman/z80-python/blob/v0.4.0/docs/debugging-roadmap.md).
-
-## Development
-
-Run the ordinary quality gate:
-
-```text
-python -m pytest -q
-python -m ruff check .
-python examples/minimal_z80_host.py
+```console
+python -m pytest -q -m "not slow"         # the quick loop: seconds
+python scripts/fetch_test_vectors.py      # SingleStepTests, about 580 MB
+python scripts/fetch_z80test.py           # z80test
+python scripts/fetch_fuse_tests.py        # FUSE's test files (GPL-2.0; fetched, never committed)
+python scripts/fetch_interrupt_oracle.py  # superzazu/z80; needs git and a C compiler
+python -m pytest -q                       # every case: minutes; PyPy is fastest
 ```
 
-The vector corpus and ZEX binaries are external artifacts and are intentionally
-not bundled. Fetch the pinned vector corpus with:
+Continuous integration runs the quick loop and the lints on CPython 3.12, 3.13, 3.14 and PyPy
+3.11 and FUSE on every push, and the larger test sets weekly; never ZEXDOC or ZEXALL.
 
-```text
-python scripts/fetch_test_vectors.py
-python -m pytest -q
-```
+## Where it sits in the family
 
-ZEX recertification is reserved for release candidates and semantic-core changes;
-reproduction instructions and finite execution budgets are documented in
-[the validation evidence](https://github.com/alewman/z80-python/blob/v0.4.0/docs/validation.md).
+This is one of a family of emulators that keeps three versions of each part. The Python one
+(this) is the specification, where hardware behaviour is defined and corrected;
+[z80-rust](https://github.com/alewman/z80-rust) transcribes it line by line and must match it
+on every instruction; [z80-rust-fast](https://github.com/alewman/z80-rust-fast) makes that
+faster without changing a result. A bug found in a Rust version is reported here, fixed here,
+and carried down by merges. z80-rust follows commit `4eb77a6`. The family's Python machines
+(Master System, Mega Drive, Neo Geo, ColecoVision and others, most not yet public) depend on
+this core at a fixed commit; [galemu](https://github.com/alewman/galemu), a Galaxian board, is
+where it began and uses release 0.3.0. The family's other cores, such as
+[6502-python](https://github.com/alewman/6502-python), copy the shape set here.
 
-## Project records
+## More to read
 
-- [0.4.0 release notes](https://github.com/alewman/z80-python/blob/v0.4.0/docs/releases/0.4.0.md)
-- [0.3.0 release notes](https://github.com/alewman/z80-python/blob/v0.4.0/docs/releases/0.3.0.md)
-- [Validation evidence and scope](https://github.com/alewman/z80-python/blob/v0.4.0/docs/validation.md)
-- [Public API stability](https://github.com/alewman/z80-python/blob/v0.4.0/docs/api-stability.md)
-- [AI-assisted development and validation](https://github.com/alewman/z80-python/blob/v0.4.0/docs/ai-assisted-development.md)
-- [Extraction provenance](https://github.com/alewman/z80-python/blob/v0.4.0/docs/provenance.md)
-- [Interrupt lifecycle](https://github.com/alewman/z80-python/blob/v0.4.0/docs/interrupt-lifecycle.md)
-- [CPU state](https://github.com/alewman/z80-python/blob/v0.4.0/docs/cpu-state.md)
-- [Disassembly](https://github.com/alewman/z80-python/blob/v0.4.0/docs/disassembly.md)
-- [Debug sessions](https://github.com/alewman/z80-python/blob/v0.4.0/docs/debug-session.md)
-- [Trace comparison](https://github.com/alewman/z80-python/blob/v0.4.0/docs/trace-comparison.md)
-- [Conformance for other cores](https://github.com/alewman/z80-python/blob/v0.4.0/docs/conformance.md)
-- [Trace schema](https://github.com/alewman/z80-python/blob/v0.4.0/docs/trace-schema.md)
-- [Start here: Z80 primer](https://github.com/alewman/z80-python/blob/v0.4.0/docs/start-here.md)
-- [Undocumented behavior](https://github.com/alewman/z80-python/blob/v0.4.0/docs/undocumented-behavior.md)
-- [Debugging and agent-tooling roadmap](https://github.com/alewman/z80-python/blob/v0.4.0/docs/debugging-roadmap.md)
-- [Contribution guidance](https://github.com/alewman/z80-python/blob/v0.4.0/CONTRIBUTING.md)
+- [Start here](https://github.com/alewman/z80-python/blob/main/docs/start-here.md): registers,
+  flags, how opcodes are laid out, prefixes, WZ, Q and R, and how a host embeds the core.
+- [Validation](https://github.com/alewman/z80-python/blob/main/docs/validation.md),
+  [status](https://github.com/alewman/z80-python/blob/main/docs/status.md) and
+  [provenance](https://github.com/alewman/z80-python/blob/main/docs/provenance.md): what is
+  checked, the current counts, where the code came from.
+- [Scope, lifecycle and tooling](https://github.com/alewman/z80-python/blob/main/docs/scope-and-tooling.md):
+  what the core owns and what a host owns, and the debugging tools (the earlier README, whole).
+- The rest of [docs/](https://github.com/alewman/z80-python/tree/main/docs): comparing a core
+  in another language with this one (conformance.md, trace-schema.md), the interrupt lifecycle,
+  undocumented behaviour, CPU state, disassembly, debug sessions, trace comparison, API
+  stability, AI-assisted development and the release notes. Links on this page are absolute
+  because it is also shown on PyPI.
 
-## License
+## Licence and credits
 
-MIT. External validation artifacts retain their own licenses and are not bundled
-in this distribution.
+MIT; see [LICENSE](https://github.com/alewman/z80-python/blob/main/LICENSE). External
+validation artifacts retain their own licenses and are not bundled in this distribution: the
+test sets and the manuals are fetched by script (ZEXDOC and ZEXALL by hand) and never
+committed.
+
+The behaviour comes from Zilog's *Z80 CPU User Manual* (UM0080) and Sean Young's *The
+Undocumented Z80 Documented* v0.91; the WZ and Q rules from raxoft's z80test and the
+SingleStepTests file each handler names. The checks are z80test (raxoft, MIT), ZEXDOC and
+ZEXALL (Frank Cringle, GPL-2.0: run as programs, never copied or redistributed),
+SingleStepTests z80 (MIT, (c) 2024 SingleStepTests; its generator is a port of the ares Z80
+core, ISC), FUSE 1.6.0's core tests (GPL-2.0: fetched and read as data) and superzazu/z80
+(MIT). The access-timing table is derived from the SingleStepTests corpus. The project was
+developed with extensive AI assistance; its claims rest on the tests above, not on review.
